@@ -188,6 +188,12 @@ class PostResource extends Resource
 
                 Forms\Components\Section::make('本文')
                     ->schema([
+                        Forms\Components\Toggle::make('show_toc')
+                            ->label('本文の先頭に目次を表示')
+                            ->helperText('ONにすると、本文中の見出し（H2/H3）から自動生成した目次が記事の先頭に表示されます。本文の任意の場所から見出しへリンクを貼りたい場合は、リンク入力欄に「#section-1」「#section-2」… と連番で指定してください（上から順に振られます）。')
+                            ->default(false)
+                            ->inline(false),
+
                         Forms\Components\RichEditor::make('content')
                             ->label('')
                             ->toolbarButtons([

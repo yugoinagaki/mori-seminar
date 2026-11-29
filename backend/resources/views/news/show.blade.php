@@ -7,6 +7,7 @@
 @php
     $typeLabel = ['news'=>'NEWS','blog'=>'Blog','activity'=>'活動報告','admission'=>'入ゼミ'];
     $typeStyle = ['news'=>'bg-primary-700 text-white','blog'=>'bg-emerald-700 text-white','activity'=>'bg-amber-600 text-white','admission'=>'bg-rose-700 text-white'];
+    ['content' => $renderedContent, 'toc' => $toc] = \App\Support\PostContent::process($post->content);
 @endphp
 <div>
     {{-- Hero --}}
@@ -35,14 +36,30 @@
 
     {{-- Content --}}
     <div class="max-w-4xl mx-auto px-6 md:px-14 py-16">
+        @if($post->show_toc && ! empty($toc))
+        <nav aria-label="目次" class="mb-10 p-5 md:p-6 bg-gray-50 border border-gray-200">
+            <h2 class="text-[11px] font-bold tracking-[0.25em] uppercase text-gray-500 mb-3">目次</h2>
+            <ol class="space-y-1.5 list-none">
+                @foreach($toc as $item)
+                <li class="{{ $item['level'] === 3 ? 'pl-5' : '' }}">
+                    <a href="#{{ $item['id'] }}" class="text-primary-700 hover:underline text-sm">
+                        {{ $item['text'] }}
+                    </a>
+                </li>
+                @endforeach
+            </ol>
+        </nav>
+        @endif
+
         @if($post->content)
         <div class="prose prose-lg prose-gray max-w-none
                     prose-headings:font-bold prose-headings:text-gray-900
+                    prose-headings:scroll-mt-24
                     prose-a:text-primary-700 prose-a:no-underline hover:prose-a:underline
                     prose-img:rounded prose-img:w-full
                     [&_p]:whitespace-pre-wrap [&_li]:whitespace-pre-wrap"
              data-editable data-model="post" data-id="{{ $post->id }}" data-field="content">
-            {!! $post->content !!}
+            {!! $renderedContent !!}
         </div>
         @else
         <p class="text-gray-400">本文がありません。</p>
