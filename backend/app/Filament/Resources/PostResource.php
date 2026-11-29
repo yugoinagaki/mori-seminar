@@ -150,6 +150,28 @@ class PostResource extends Resource
                             ->image()
                             ->directory('thumbnails')
                             ->nullable(),
+
+                        Forms\Components\FileUpload::make('attachments')
+                            ->label('添付ファイル')
+                            ->multiple()
+                            ->directory('post-attachments')
+                            ->acceptedFileTypes([
+                                'application/pdf',
+                                'application/msword',
+                                'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                                'application/vnd.ms-excel',
+                                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                                'application/vnd.ms-powerpoint',
+                                'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+                            ])
+                            ->maxSize(10240)
+                            ->storeFileNamesIn('attachment_names')
+                            ->downloadable()
+                            ->openable()
+                            ->reorderable()
+                            ->appendFiles()
+                            ->nullable()
+                            ->helperText('Word / PDF / Excel / PowerPoint（各10MBまで）。閲覧者は記事ページからダウンロードできます。'),
                     ])
                     ->columnSpan(1),
 

@@ -48,6 +48,30 @@
         <p class="text-gray-400">本文がありません。</p>
         @endif
 
+        @if(! empty($post->attachments))
+        <div class="mt-12 pt-8 border-t border-gray-100">
+            <h3 class="text-xs font-bold tracking-[0.25em] uppercase text-gray-500 mb-4">Attachments</h3>
+            <ul class="divide-y divide-gray-100 border-y border-gray-100">
+                @foreach($post->attachments as $path)
+                    @php $name = ($post->attachment_names[$path] ?? null) ?: basename($path); @endphp
+                    <li>
+                        <a href="{{ \Illuminate\Support\Facades\Storage::url($path) }}"
+                           download="{{ $name }}"
+                           class="flex items-center gap-3 py-3 text-primary-700 hover:bg-gray-50 px-2 -mx-2 transition-colors">
+                            <svg class="w-4 h-4 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13"/>
+                            </svg>
+                            <span class="text-sm font-medium flex-1">{{ $name }}</span>
+                            <svg class="w-4 h-4 shrink-0 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M12 12V4m0 8l-4-4m4 4l4-4"/>
+                            </svg>
+                        </a>
+                    </li>
+                @endforeach
+            </ul>
+        </div>
+        @endif
+
         @if($post->tags->isNotEmpty())
         <div class="flex flex-wrap gap-2 mt-12 pt-8 border-t border-gray-100">
             @foreach($post->tags as $tag)

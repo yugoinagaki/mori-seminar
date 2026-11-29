@@ -10,11 +10,14 @@ class Post extends Model
     protected $fillable = [
         'wp_id', 'title', 'slug', 'content', 'excerpt', 'type',
         'author_id', 'cohort_id', 'thumbnail_url', 'status', 'published_at', 'pinned_at',
+        'attachments', 'attachment_names',
     ];
 
     protected $casts = [
-        'published_at' => 'datetime',
-        'pinned_at'    => 'datetime',
+        'published_at'     => 'datetime',
+        'pinned_at'        => 'datetime',
+        'attachments'      => 'array',
+        'attachment_names' => 'array',
     ];
 
     protected static function booted(): void
