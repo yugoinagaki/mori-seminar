@@ -1,45 +1,35 @@
 @if(($show_toc ?? false) && ! empty($toc))
 <nav aria-label="目次"
-     class="not-prose my-10 md:my-12 max-w-md py-6 px-7 md:py-7 md:px-8 bg-gray-50/70 border border-gray-200">
-    <div class="text-[10px] font-bold tracking-[0.4em] uppercase text-gray-400 mb-5">
-        Contents
+     class="not-prose my-10 max-w-md border border-primary-700 rounded-md overflow-hidden">
+    <div class="bg-primary-700 px-5 py-2.5 flex items-center justify-center gap-2 text-white text-sm font-semibold">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-4 h-4">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8.25 6.75h12M8.25 12h12m-12 5.25h12M3.75 6.75h.007v.008H3.75V6.75Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM3.75 12h.007v.008H3.75V12Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0ZM3.75 17.25h.007v.008H3.75v-.008Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z" />
+        </svg>
+        目次
     </div>
-
-    @php $h2Index = 0; $h3Index = 0; @endphp
-    <ol class="list-none m-0 p-0 border-l border-gray-200">
-        @foreach($toc as $item)
-            @if($item['level'] === 2)
-                @php $h2Index++; $h3Index = 0; @endphp
-                <li class="m-0 p-0 relative group/toc">
-                    <span aria-hidden="true"
-                          class="absolute left-[-1px] top-0 bottom-0 w-px bg-primary-700 origin-top scale-y-0 group-hover/toc:scale-y-100 transition-transform duration-300 ease-out"></span>
-                    <a href="#{{ $item['id'] }}"
-                       class="flex items-baseline gap-4 pl-5 pr-2 py-1.5 text-gray-800 hover:text-primary-700 no-underline transition-colors">
-                        <span class="shrink-0 w-6 text-[10px] font-mono tabular-nums text-gray-400 group-hover/toc:text-primary-700 transition-colors">
-                            {{ str_pad((string) $h2Index, 2, '0', STR_PAD_LEFT) }}
-                        </span>
-                        <span class="text-[13px] font-medium leading-snug">
-                            {{ $item['text'] }}
-                        </span>
-                    </a>
-                </li>
-            @else
-                @php $h3Index++; @endphp
-                <li class="m-0 p-0 relative group/toc">
-                    <span aria-hidden="true"
-                          class="absolute left-[-1px] top-0 bottom-0 w-px bg-primary-700/60 origin-top scale-y-0 group-hover/toc:scale-y-100 transition-transform duration-300 ease-out"></span>
-                    <a href="#{{ $item['id'] }}"
-                       class="flex items-baseline gap-4 pl-10 pr-2 py-1 text-gray-500 hover:text-primary-700 no-underline transition-colors">
-                        <span class="shrink-0 w-7 text-[9px] font-mono tabular-nums text-gray-300 group-hover/toc:text-primary-700/70 transition-colors">
-                            {{ str_pad((string) $h2Index, 2, '0', STR_PAD_LEFT) }}.{{ $h3Index }}
-                        </span>
-                        <span class="text-[12px] font-normal leading-snug">
-                            {{ $item['text'] }}
-                        </span>
-                    </a>
-                </li>
-            @endif
-        @endforeach
-    </ol>
+    <div class="px-6 py-5 bg-white">
+        @php $h2Index = 0; $h3Index = 0; @endphp
+        <ol class="list-none m-0 p-0 space-y-2.5">
+            @foreach($toc as $item)
+                @if($item['level'] === 2)
+                    @php $h2Index++; $h3Index = 0; @endphp
+                    <li class="m-0 p-0">
+                        <a href="#{{ $item['id'] }}"
+                           class="text-gray-800 hover:text-primary-700 text-sm font-semibold no-underline transition-colors">
+                            {{ $h2Index }}. {{ $item['text'] }}
+                        </a>
+                    </li>
+                @else
+                    @php $h3Index++; @endphp
+                    <li class="m-0 p-0 pl-6">
+                        <a href="#{{ $item['id'] }}"
+                           class="text-gray-600 hover:text-primary-700 text-[13px] no-underline transition-colors">
+                            {{ $h3Index }}. {{ $item['text'] }}
+                        </a>
+                    </li>
+                @endif
+            @endforeach
+        </ol>
+    </div>
 </nav>
 @endif
