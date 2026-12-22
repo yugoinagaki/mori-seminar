@@ -93,7 +93,7 @@
 (function () {
     var tabs = document.querySelector('[data-members-tabs]');
     if (!tabs) return;
-    var mql = window.matchMedia('(min-width: 770px) and (max-width: 784px) and (hover: hover) and (pointer: fine)');
+    var mql = window.matchMedia('(min-width: 770px) and (max-width: 784px)');
     var anchor = null;
     var fetching = false;
 
@@ -109,7 +109,7 @@
                 a.href = data.url;
                 a.textContent = String.fromCodePoint(0x1F333);
                 a.className = 'px-6 py-4 text-sm font-medium border-b-2 transition-colors whitespace-nowrap border-transparent text-gray-400 hover:text-gray-700';
-                a.setAttribute('aria-hidden', 'true');
+                a.rel = 'nofollow';
                 tabs.appendChild(a);
                 anchor = a;
             })
