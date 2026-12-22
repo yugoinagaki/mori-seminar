@@ -8,14 +8,14 @@
     $myFingerprint = $fingerprint;
 @endphp
 
-<div class="max-w-xl mx-auto px-4 pt-24 pb-24">
-    <header class="mb-10">
+<div class="max-w-6xl mx-auto px-4 md:px-8 pt-32 md:pt-36 pb-24">
+    <header class="mb-10 max-w-xl">
         <h1 class="text-2xl md:text-3xl font-bold text-gray-900">ゼミ生専用シークレットページ</h1>
         <p class="mt-2 text-sm text-gray-500">写真は撮影日で週ごとにまとまります。</p>
     </header>
 
     {{-- 投稿フォーム --}}
-    <section class="mb-14 bg-white border border-gray-200">
+    <section class="mb-14 bg-white border border-gray-200 max-w-xl">
         <details class="group" @if($errors->isNotEmpty()) open @endif>
             <summary class="list-none flex items-center justify-between px-5 py-4 cursor-pointer select-none">
                 <span class="text-sm font-semibold text-gray-800">新しく投稿する</span>
@@ -58,13 +58,14 @@
             $end   = $start->addDays(6);
         @endphp
         <section class="mb-16">
-            <div class="mb-6 pb-2 border-b border-gray-300">
+            <div class="mb-6 pb-2 border-b border-gray-300 max-w-xl">
                 <h2 class="text-sm font-bold text-gray-700">
                     {{ $start->format('Y年n月j日') }} 〜 {{ $end->format('n月j日') }}
+                    <span class="ml-2 text-[11px] font-normal text-gray-400">{{ $postsInWeek->count() }}件</span>
                 </h2>
             </div>
 
-            <div class="space-y-10">
+            <div class="flex gap-6 md:gap-8 overflow-x-auto snap-x snap-mandatory pb-4 -mx-4 md:-mx-8 px-4 md:px-8 scroll-smooth">
             @foreach($postsInWeek as $post)
                 @php
                     $isOwner    = $myFingerprint !== null && $post->isOwnedBy($myFingerprint);
@@ -77,7 +78,7 @@
                         ? CarbonImmutable::parse($post->representative_taken_at)->setTimezone('Asia/Tokyo')
                         : CarbonImmutable::parse($post->created_at)->setTimezone('Asia/Tokyo');
                 @endphp
-                <article id="post-{{ $post->id }}" class="relative">
+                <article id="post-{{ $post->id }}" class="relative shrink-0 w-72 md:w-80 snap-start">
                     {{-- Polaroid card --}}
                     <div class="bg-white p-3 md:p-4 pb-5 shadow-[0_6px_18px_-6px_rgba(0,0,0,0.25)] border border-gray-100 transform {{ $tilt }}">
                         @php $photo = $post->photos->first(); @endphp
@@ -203,7 +204,7 @@
             </div>
         </section>
     @empty
-        <div class="text-center py-20 text-gray-400 text-sm">
+        <div class="text-center py-20 text-gray-400 text-sm max-w-xl">
             まだ投稿はありません。最初の1枚をどうぞ。
         </div>
     @endforelse
