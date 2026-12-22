@@ -12,6 +12,8 @@ use App\Http\Controllers\MembersController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\ProfessorPageController;
 use App\Http\Controllers\SecretController;
+use App\Http\Controllers\SecretPhotoController;
+use App\Http\Controllers\SecretRoomController;
 use App\Http\Controllers\ThemeController;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Support\Facades\Route;
@@ -80,7 +82,31 @@ Route::middleware('page-visible:contact')->group(function () {
 // ─── Secret (ゼミ生向け裏機能) ────────────────────────────────────────────────
 Route::middleware('secret-noindex')->group(function () {
     Route::get('/secret/today', [SecretController::class, 'today']);
-    Route::get('/u/room', [SecretController::class, 'room'])->middleware('secret-auth');
+
+    Route::middleware('secret-auth')->group(function () {
+        Route::get('/u/room', [SecretRoomController::class, 'index'])->name('secret.room');
+
+        Route::post('/u/room/posts', [SecretRoomController::class, 'storePost'])
+            ->middleware('throttle:20,1');
+        Route::patch('/u/room/posts/{post}', [SecretRoomController::class, 'updatePost'])
+            ->middleware('throttle:30,1');
+        Route::delete('/u/room/posts/{post}', [SecretRoomController::class, 'destroyPost'])
+            ->middleware('throttle:30,1');
+
+        Route::post('/u/room/posts/{post}/likes', [SecretRoomController::class, 'like'])
+            ->middleware('throttle:60,1');
+        Route::delete('/u/room/posts/{post}/likes', [SecretRoomController::class, 'unlike'])
+            ->middleware('throttle:60,1');
+
+        Route::post('/u/room/posts/{post}/comments', [SecretRoomController::class, 'storeComment'])
+            ->middleware('throttle:40,1');
+        Route::delete('/u/room/comments/{comment}', [SecretRoomController::class, 'destroyComment'])
+            ->middleware('throttle:40,1');
+
+        Route::get('/u/room/photos/{photo}', [SecretPhotoController::class, 'show'])
+            ->whereNumber('photo');
+    });
+
     Route::get('/u/{token}', [SecretController::class, 'fake404'])->whereAlphaNumeric('token');
     Route::get('/u/{token}/gate', [SecretController::class, 'gateShow'])->whereAlphaNumeric('token');
     Route::post('/u/{token}/gate', [SecretController::class, 'gateSubmit'])

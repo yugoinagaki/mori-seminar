@@ -6,7 +6,19 @@ use Carbon\CarbonImmutable;
 
 class SecretGate
 {
-    public const SESSION_KEY = 'secret_authenticated';
+    public const SESSION_KEY         = 'secret_authenticated';
+    public const SESSION_FINGERPRINT = 'secret_fingerprint';
+    public const SESSION_AUTHOR_NAME = 'secret_author_name';
+
+    public static function fingerprint(): ?string
+    {
+        return session(self::SESSION_FINGERPRINT);
+    }
+
+    public static function savedAuthorName(): ?string
+    {
+        return session(self::SESSION_AUTHOR_NAME);
+    }
 
     public static function currentDate(): string
     {
