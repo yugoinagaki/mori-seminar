@@ -10,7 +10,6 @@
 
 <div class="max-w-3xl mx-auto px-4 md:px-6 pt-24 pb-24">
     <header class="mb-10">
-        <p class="text-[10px] tracking-[0.4em] uppercase text-gray-400 mb-2">Members Only</p>
         <h1 class="text-2xl md:text-3xl font-bold text-gray-900">ゼミ生専用シークレットページ</h1>
         <p class="mt-2 text-sm text-gray-500">写真と短いひとことを置いていける場所。週ごとにまとまります。</p>
     </header>
@@ -58,13 +57,10 @@
             $end   = $start->addDays(6);
         @endphp
         <section class="mb-14">
-            <div class="flex items-baseline gap-3 mb-5 pb-2 border-b border-gray-200">
+            <div class="mb-5 pb-2 border-b border-gray-200">
                 <h2 class="text-sm font-bold text-gray-900">
-                    {{ $start->format('n月j日') }} – {{ $end->format('n月j日') }}
+                    {{ $start->format('Y年n月j日') }} 〜 {{ $end->format('n月j日') }}
                 </h2>
-                <span class="text-[10px] font-mono text-gray-400 tracking-wider">
-                    {{ $start->format('Y') }} · week of {{ $start->format('M j') }}
-                </span>
             </div>
 
             <div class="space-y-10">
