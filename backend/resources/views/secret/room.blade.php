@@ -8,7 +8,7 @@
     $myFingerprint = $fingerprint;
 @endphp
 
-<div class="max-w-6xl mx-auto px-4 md:px-8 pt-32 md:pt-36 pb-24">
+<div class="mx-auto px-4 md:px-8 pt-32 pb-24" style="max-width: 72rem;">
     <header class="mb-10 max-w-xl">
         <h1 class="text-2xl md:text-3xl font-bold text-gray-900">ゼミ生専用シークレットページ</h1>
         <p class="mt-2 text-sm text-gray-500">写真は撮影日で週ごとにまとまります。</p>
@@ -65,7 +65,7 @@
                 </h2>
             </div>
 
-            <div class="flex gap-6 md:gap-8 overflow-x-auto snap-x snap-mandatory pb-4 -mx-4 md:-mx-8 px-4 md:px-8 scroll-smooth">
+            <div class="flex gap-6 md:gap-8 overflow-x-auto pb-4 -mx-4 md:-mx-8 px-4 md:px-8" style="scroll-snap-type: x mandatory; scroll-behavior: smooth;">
             @foreach($postsInWeek as $post)
                 @php
                     $isOwner    = $myFingerprint !== null && $post->isOwnedBy($myFingerprint);
@@ -78,7 +78,7 @@
                         ? CarbonImmutable::parse($post->representative_taken_at)->setTimezone('Asia/Tokyo')
                         : CarbonImmutable::parse($post->created_at)->setTimezone('Asia/Tokyo');
                 @endphp
-                <article id="post-{{ $post->id }}" class="relative shrink-0 w-72 md:w-80 snap-start">
+                <article id="post-{{ $post->id }}" class="relative shrink-0" style="width: 18rem; scroll-snap-align: start;">
                     {{-- Polaroid card --}}
                     <div class="bg-white p-3 md:p-4 pb-5 shadow-[0_6px_18px_-6px_rgba(0,0,0,0.25)] border border-gray-100 transform {{ $tilt }}">
                         @php $photo = $post->photos->first(); @endphp
