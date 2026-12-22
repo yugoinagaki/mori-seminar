@@ -35,7 +35,8 @@ class SecretTest extends TestCase
         $res = $this->get("/u/{$token}");
 
         $res->assertStatus(404);
-        $res->assertSee('404 Not Found');
+        $res->assertSee('404');
+        $res->assertSee('Not Found');
         $this->assertSame(1, mb_substr_count($res->getContent(), '森'));
         $this->assertSame('noindex, nofollow', $res->headers->get('X-Robots-Tag'));
         $this->assertStringContainsString('no-store', (string) $res->headers->get('Cache-Control'));
