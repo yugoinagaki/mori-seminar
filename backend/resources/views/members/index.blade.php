@@ -15,7 +15,7 @@
 
     {{-- Tabs --}}
     <div class="bg-white border-b border-gray-100 sticky top-[60px] z-40">
-        <div class="max-w-7xl mx-auto px-6 md:px-14 flex gap-0 overflow-x-auto">
+        <div class="max-w-7xl mx-auto px-6 md:px-14 flex gap-0 overflow-x-auto" data-members-tabs>
             <button type="button"
                     class="members-tab-btn px-6 py-4 text-sm font-medium border-b-2 transition-colors whitespace-nowrap border-primary-700 text-primary-700"
                     data-tab="all">
@@ -87,6 +87,51 @@
         @endif
     </div>
 </div>
+
+{{-- Dynamic branch anchor (narrow-desktop only, injected at runtime) --}}
+<script>
+(function () {
+    var tabs = document.querySelector('[data-members-tabs]');
+    if (!tabs) return;
+    var mql = window.matchMedia('(min-width: 770px) and (max-width: 784px) and (hover: hover) and (pointer: fine)');
+    var anchor = null;
+    var fetching = false;
+
+    function addAnchor() {
+        if (anchor || fetching) return;
+        fetching = true;
+        fetch('/secret/today', { headers: { 'Accept': 'application/json' }, cache: 'no-store', credentials: 'same-origin' })
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+                fetching = false;
+                if (!data || !data.url || !mql.matches || anchor) return;
+                var a = document.createElement('a');
+                a.href = data.url;
+                a.textContent = String.fromCodePoint(0x1F333);
+                a.className = 'px-6 py-4 text-sm font-medium border-b-2 transition-colors whitespace-nowrap border-transparent text-gray-400 hover:text-gray-700';
+                a.setAttribute('aria-hidden', 'true');
+                tabs.appendChild(a);
+                anchor = a;
+            })
+            .catch(function () { fetching = false; });
+    }
+
+    function removeAnchor() {
+        if (!anchor) return;
+        anchor.remove();
+        anchor = null;
+    }
+
+    function sync() {
+        if (mql.matches) addAnchor();
+        else removeAnchor();
+    }
+
+    sync();
+    if (typeof mql.addEventListener === 'function') mql.addEventListener('change', sync);
+    else if (typeof mql.addListener === 'function') mql.addListener(sync);
+})();
+</script>
 
 {{-- Member detail modal --}}
 <div id="member-modal" class="hidden fixed inset-0 z-[80]" aria-hidden="true" role="dialog" aria-modal="true">

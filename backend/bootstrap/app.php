@@ -14,7 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'page-visible' => \App\Http\Middleware\EnsurePageIsVisible::class,
+            'page-visible'   => \App\Http\Middleware\EnsurePageIsVisible::class,
+            'secret-auth'    => \App\Http\Middleware\EnsureSecretAuthenticated::class,
+            'secret-noindex' => \App\Http\Middleware\SecretNoIndex::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

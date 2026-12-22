@@ -11,6 +11,7 @@ use App\Http\Controllers\HomeController;
 use App\Http\Controllers\MembersController;
 use App\Http\Controllers\NewsController;
 use App\Http\Controllers\ProfessorPageController;
+use App\Http\Controllers\SecretController;
 use App\Http\Controllers\ThemeController;
 use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Support\Facades\Route;
@@ -74,4 +75,15 @@ Route::middleware('page-visible:faq')->group(function () {
 
 Route::middleware('page-visible:contact')->group(function () {
     Route::get('/contact', [ContactController::class, 'index']);
+});
+
+// ─── Secret (ゼミ生向け裏機能) ────────────────────────────────────────────────
+Route::middleware('secret-noindex')->group(function () {
+    Route::get('/secret/today', [SecretController::class, 'today']);
+    Route::get('/u/room', [SecretController::class, 'room'])->middleware('secret-auth');
+    Route::get('/u/{token}', [SecretController::class, 'fake404'])->whereAlphaNumeric('token');
+    Route::get('/u/{token}/gate', [SecretController::class, 'gateShow'])->whereAlphaNumeric('token');
+    Route::post('/u/{token}/gate', [SecretController::class, 'gateSubmit'])
+        ->whereAlphaNumeric('token')
+        ->middleware('throttle:10,1');
 });
