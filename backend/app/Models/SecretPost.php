@@ -7,7 +7,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class SecretPost extends Model
 {
-    protected $fillable = ['author_name', 'caption', 'session_fingerprint'];
+    protected $fillable = ['author_name', 'caption', 'session_fingerprint', 'representative_taken_at'];
+
+    protected $casts = [
+        'representative_taken_at' => 'datetime',
+    ];
 
     public function photos(): HasMany
     {

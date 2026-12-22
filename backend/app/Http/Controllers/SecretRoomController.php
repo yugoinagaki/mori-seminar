@@ -6,13 +6,12 @@ use App\Models\SecretComment;
 use App\Models\SecretLike;
 use App\Models\SecretPhoto;
 use App\Models\SecretPost;
+use App\Support\PhotoExif;
 use App\Support\SecretGate;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 
 class SecretRoomController extends Controller
 {
@@ -26,14 +25,14 @@ class SecretRoomController extends Controller
     public function index()
     {
         $posts = SecretPost::with(['photos', 'likes', 'comments'])
-            ->orderBy('created_at', 'desc')
+            ->orderByRaw('COALESCE(representative_taken_at, created_at) DESC')
             ->get();
 
         $weeks = $posts->groupBy(function (SecretPost $post) {
-            $created = CarbonImmutable::parse($post->created_at)->setTimezone('Asia/Tokyo');
-            // ISO: week starts on Monday
-            return $created->startOfWeek(CarbonImmutable::MONDAY)->format('Y-m-d');
-        });
+            $basis = $post->representative_taken_at ?? $post->created_at;
+            $dt = CarbonImmutable::parse($basis)->setTimezone('Asia/Tokyo');
+            return $dt->startOfWeek(CarbonImmutable::MONDAY)->format('Y-m-d');
+        })->sortKeysDesc();
 
         return response()->view('secret.room', [
             'weeks'       => $weeks,
@@ -60,26 +59,30 @@ class SecretRoomController extends Controller
 
         $request->session()->put(SecretGate::SESSION_AUTHOR_NAME, $authorName);
 
-        $post = DB::transaction(function () use ($request, $validated, $fingerprint, $authorName) {
-            $post = SecretPost::create([
-                'author_name'         => $authorName,
-                'caption'             => $validated['caption'] ?? null,
-                'session_fingerprint' => $fingerprint,
-            ]);
+        $caption = $validated['caption'] ?? null;
 
-            foreach ($request->file('photos') as $index => $uploaded) {
+        DB::transaction(function () use ($request, $fingerprint, $authorName, $caption) {
+            foreach ($request->file('photos') as $uploaded) {
+                $takenAt = PhotoExif::takenAt($uploaded);
+
+                $post = SecretPost::create([
+                    'author_name'             => $authorName,
+                    'caption'                 => $caption,
+                    'session_fingerprint'     => $fingerprint,
+                    'representative_taken_at' => $takenAt,
+                ]);
+
                 $path = $uploaded->store('secret-photos/' . $post->id, 'local');
                 SecretPhoto::create([
                     'secret_post_id' => $post->id,
                     'path'           => $path,
-                    'sort_order'     => $index,
+                    'sort_order'     => 0,
+                    'taken_at'       => $takenAt,
                 ]);
             }
-
-            return $post;
         });
 
-        return redirect(SecretGate::roomUrl() . '#post-' . $post->id);
+        return redirect(SecretGate::roomUrl());
     }
 
     public function updatePost(Request $request, SecretPost $post)

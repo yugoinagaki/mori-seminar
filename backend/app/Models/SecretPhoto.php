@@ -7,7 +7,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class SecretPhoto extends Model
 {
-    protected $fillable = ['secret_post_id', 'path', 'sort_order'];
+    protected $fillable = ['secret_post_id', 'path', 'sort_order', 'taken_at'];
+
+    protected $casts = [
+        'taken_at' => 'datetime',
+    ];
 
     public function post(): BelongsTo
     {

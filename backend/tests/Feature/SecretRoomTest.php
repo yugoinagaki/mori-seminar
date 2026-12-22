@@ -48,7 +48,7 @@ class SecretRoomTest extends TestCase
         $res->assertSee('ゼミ生専用シークレットページ');
     }
 
-    public function test_写真付きで投稿できる(): void
+    public function test_写真1枚ごとに1投稿が作られる(): void
     {
         $res = $this->withSession(array_merge($this->authenticatedSession(), ['_token' => 't']))
             ->post('/u/room/posts', [
@@ -62,10 +62,19 @@ class SecretRoomTest extends TestCase
             ]);
 
         $res->assertRedirect();
-        $this->assertSame(1, SecretPost::count());
+        $this->assertSame(2, SecretPost::count());
         $this->assertSame(2, SecretPhoto::count());
-        $post = SecretPost::first();
-        $this->assertSame('アリス', $post->author_name);
+
+        // 全投稿が同じ author_name と caption
+        $posts = SecretPost::all();
+        $this->assertSame(['アリス', 'アリス'], $posts->pluck('author_name')->all());
+        $this->assertSame(['テストキャプション', 'テストキャプション'], $posts->pluck('caption')->all());
+
+        // 各投稿は 1 写真を持つ
+        foreach ($posts as $post) {
+            $this->assertSame(1, $post->photos()->count());
+        }
+
         $this->assertSame('アリス', session(SecretGate::SESSION_AUTHOR_NAME));
     }
 
@@ -217,6 +226,24 @@ class SecretRoomTest extends TestCase
         $res->assertStatus(200);
         $res->assertSee('12月21日');
         $res->assertSee('12月14日');
+    }
+
+    public function test_撮影日がある場合は撮影日の週にグルーピング(): void
+    {
+        // created_at は 12/22 (12/21の週) だが representative_taken_at は 12/15 (12/14の週)
+        $post = new SecretPost([
+            'author_name'             => 'A',
+            'session_fingerprint'     => 'fp-a',
+            'representative_taken_at' => '2026-12-15 10:00:00',
+        ]);
+        $post->created_at = '2026-12-22 03:00:00';
+        $post->updated_at = '2026-12-22 03:00:00';
+        $post->save();
+
+        $res = $this->withSession($this->authenticatedSession())->get('/u/room');
+        $res->assertStatus(200);
+        $res->assertSee('12月14日'); // taken_at 由来の週
+        $res->assertDontSee('12月21日'); // created_at 由来の週は使われない
     }
 
     public function test_未認証では投稿api全部404(): void
