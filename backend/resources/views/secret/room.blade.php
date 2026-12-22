@@ -131,15 +131,16 @@
                         @if($isOwner)
                         <details class="relative">
                             <summary class="list-none cursor-pointer text-gray-400 hover:text-gray-700 text-sm px-2">⋯</summary>
-                            <div class="absolute right-0 top-7 bg-white border border-gray-200 shadow-md min-w-[9rem] z-10">
+                            <div class="absolute right-0 top-7 flex items-stretch bg-white border border-gray-200 z-10"
+                                 style="box-shadow: 0 4px 10px -2px rgba(0,0,0,0.12); min-width: 10rem;">
                                 <button type="button"
                                         onclick="document.getElementById('edit-post-{{ $post->id }}').showModal()"
-                                        class="block w-full text-left px-3 py-2 text-xs hover:bg-gray-50">編集</button>
-                                <form action="/u/room/posts/{{ $post->id }}" method="POST"
+                                        class="flex-1 text-center px-3 py-2 text-xs text-gray-700 hover:bg-gray-50 border-r border-gray-200">編集</button>
+                                <form action="/u/room/posts/{{ $post->id }}" method="POST" class="flex-1"
                                       onsubmit="return confirm('この投稿を削除しますか？');">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="block w-full text-left px-3 py-2 text-xs text-red-600 hover:bg-red-50">削除</button>
+                                    <button type="submit" class="w-full px-3 py-2 text-xs text-red-600 hover:bg-red-50">削除</button>
                                 </form>
                             </div>
                         </details>
@@ -176,8 +177,9 @@
                     </div>
 
                     @if($isOwner)
-                    <dialog id="edit-post-{{ $post->id }}" class="p-0 border border-gray-300 shadow-xl backdrop:bg-black/40">
-                        <form action="/u/room/posts/{{ $post->id }}" method="POST" class="p-5 w-80 space-y-3">
+                    <dialog id="edit-post-{{ $post->id }}" class="border border-gray-300 backdrop:bg-black/40"
+                            style="padding: 0; margin: auto; max-width: 90vw; width: 20rem; box-shadow: 0 20px 50px -10px rgba(0,0,0,0.3);">
+                        <form action="/u/room/posts/{{ $post->id }}" method="POST" class="p-5 space-y-3">
                             @csrf
                             @method('PATCH')
                             <h3 class="text-sm font-semibold text-gray-800">投稿を編集</h3>
