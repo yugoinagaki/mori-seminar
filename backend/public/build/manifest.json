@@ -1,6 +1,6 @@
 {
   "resources/css/app.css": {
-    "file": "assets/app-CwiBqWTK.css",
+    "file": "assets/app-U43VUBpr.css",
     "name": "app",
     "names": [
       "app.css"
@@ -9,9 +9,18 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-OmAhVOyA.js",
+    "file": "assets/app-D-3NqjAq.js",
     "name": "app",
     "src": "resources/js/app.js",
-    "isEntry": true
+    "isEntry": true,
+    "dynamicImports": [
+      "resources/js/snow/index.js"
+    ]
+  },
+  "resources/js/snow/index.js": {
+    "file": "assets/snow-oXsKX3ds.js",
+    "name": "snow",
+    "src": "resources/js/snow/index.js",
+    "isDynamicEntry": true
   }
 }
