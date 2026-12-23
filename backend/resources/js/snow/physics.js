@@ -128,6 +128,23 @@ export function sampleHeight(s, x) {
     return h * edgeFactor(x, s.width);
 }
 
+/** 複数波長のサイン波を合成した [-1, 1] の静的ノイズプロファイル */
+function buildTopNoise(n) {
+    const wl = SNOW.TOP_NOISE_WAVELENGTHS;
+    const wt = SNOW.TOP_NOISE_WEIGHTS;
+    const phases = wl.map(() => Math.random() * Math.PI * 2);
+    const weightSum = wt.reduce((a, b) => a + b, 0);
+    const profile = new Float32Array(n);
+    for (let x = 0; x < n; x++) {
+        let v = 0;
+        for (let k = 0; k < wl.length; k++) {
+            v += Math.sin((x / wl[k]) * Math.PI * 2 + phases[k]) * wt[k];
+        }
+        profile[x] = v / weightSum;
+    }
+    return profile;
+}
+
 // ---- Surface（積雪面）------------------------------------------------------
 function makeSurface(kind, el, rect, maxHeight) {
     const w = Math.max(1, Math.ceil(rect.width));
@@ -139,6 +156,7 @@ function makeSurface(kind, el, rect, maxHeight) {
         resolution: res,
         maxHeight,
         heightMap: new Float32Array(n),
+        topNoise: buildTopNoise(n),   // 描画時に表面に重ねる凹凸
     };
 }
 
@@ -455,14 +473,20 @@ export class Simulation {
             const idxF = x / step;
             const idx0 = Math.floor(idxF);
             const n = smoothed.length;
-            let h;
-            if (idx0 < 0) h = smoothed[0];
-            else if (idx0 >= n - 1) h = smoothed[n - 1];
-            else {
+            let h, noise;
+            if (idx0 < 0) {
+                h = smoothed[0]; noise = s.topNoise[0];
+            } else if (idx0 >= n - 1) {
+                h = smoothed[n - 1]; noise = s.topNoise[n - 1];
+            } else {
                 const t = idxF - idx0;
-                h = smoothed[idx0] * (1 - t) + smoothed[idx0 + 1] * t;
+                h     = smoothed[idx0]     * (1 - t) + smoothed[idx0 + 1]     * t;
+                noise = s.topNoise[idx0]   * (1 - t) + s.topNoise[idx0 + 1]   * t;
             }
-            return h * edgeFactor(x, w);
+            const base = h * edgeFactor(x, w);
+            // 高さ比率でノイズ強度を変える: 少し積もれば少しムラ、max 付近でフルムラ
+            const ratio = Math.min(1, base / s.maxHeight * 1.3);
+            return Math.max(0, base + noise * SNOW.TOP_NOISE_AMPLITUDE * ratio);
         };
 
         const topYAt = (x) => H - heightAtPx(x);

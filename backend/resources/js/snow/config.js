@@ -42,6 +42,11 @@ export const SNOW = {
     // --- 描画時のスムージング ---
     RENDER_SMOOTH_PASSES: 3,            // 移動平均の反復回数
 
+    // --- 表面ノイズ（積もりすぎた時に平坦にならないよう凹凸を残す） ---
+    TOP_NOISE_AMPLITUDE: 3.2,           // 最大振幅（px）
+    TOP_NOISE_WAVELENGTHS: [55, 110, 190],
+    TOP_NOISE_WEIGHTS: [1.0, 0.6, 0.4],
+
     // --- Ground 帯（下端の受け皿） ---
     GROUND_BAND_PX: 200,
 
