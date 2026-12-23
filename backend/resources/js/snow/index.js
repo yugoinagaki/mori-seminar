@@ -154,13 +154,15 @@ export function initSnow() {
 
         // ボタン: 同じ親の中で他のボタンに「上から覆われている」ボタンは除外
         //  → モバイルで flex-wrap により2段になったとき、下段のボタンには積もらない
+        //
+        // 重要: スクロールで viewport 外に出たときも「キャッシュは保持し、
+        // 描画対象リストに入れないだけ」にする。こうしないと戻ってきたときに
+        // heightMap がリセットされてしまう。
         const activeButtons = filterTopRowButtons(targets.buttons);
         for (const btn of activeButtons) {
             const r = btn.getBoundingClientRect();
             if (r.width <= 0 || r.height <= 0) continue;
-            if (r.bottom < 0 || r.top > window.innerHeight) continue;
 
-            // border-radius に合わせて雪の左右を内側に詰める（pill ボタン対応）
             const inset = computeButtonInset(btn, r);
             const effectiveRect = inset > 0 && r.width - inset * 2 > 4 ? {
                 left:   r.left + inset,
@@ -171,18 +173,25 @@ export function initSnow() {
                 height: r.height,
             } : r;
 
-            used.add(btn);
-            surfaces.push(getOrCache(btn, 'rect', effectiveRect,
-                () => makeRectSurface(btn, effectiveRect, SNOW.MAX_HEIGHT_BUTTON)));
+            used.add(btn);  // ← viewport 外でもキャッシュ保持
+            const s = getOrCache(btn, 'rect', effectiveRect,
+                () => makeRectSurface(btn, effectiveRect, SNOW.MAX_HEIGHT_BUTTON));
+
+            // 描画対象は viewport 内のみ
+            if (r.bottom < 0 || r.top > window.innerHeight) continue;
+            surfaces.push(s);
         }
 
         // ニュースカード本体（close ボタンを含まない a タグ）
         if (targets.card && targets.card.offsetParent !== null) {
             const r = targets.card.getBoundingClientRect();
             if (r.width > 0 && r.height > 0) {
-                used.add(targets.card);
-                surfaces.push(getOrCache(targets.card, 'rect', r,
-                    () => makeRectSurface(targets.card, r, SNOW.MAX_HEIGHT_CARD)));
+                used.add(targets.card);  // ← キャッシュ保持
+                const s = getOrCache(targets.card, 'rect', r,
+                    () => makeRectSurface(targets.card, r, SNOW.MAX_HEIGHT_CARD));
+                if (!(r.bottom < 0 || r.top > window.innerHeight)) {
+                    surfaces.push(s);
+                }
             }
         }
 
