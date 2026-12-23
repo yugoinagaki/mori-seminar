@@ -220,12 +220,14 @@ export class Simulation {
     setHeroRect(rect) { this.heroRect = rect; }
 
     spawnTop() {
-        if (!this.heroRect) return;
-        const r = this.heroRect;
+        // 粒は常に viewport の上端から降らせる（Hero の位置に依存しない）。
+        // こうすることで、Hero がスクロールで viewport 外に出ている間も
+        // 粒は継続的に生成・落下し、戻ってきたときに既に画面全体に広がっている。
+        const W = window.innerWidth;
         for (let i = 0; i < SNOW.SPAWN_PER_FRAME; i++) {
             if (Math.random() > SNOW.SPAWN_PER_FRAME % 1 && i === Math.floor(SNOW.SPAWN_PER_FRAME)) continue;
-            const x = r.left + Math.random() * r.width;
-            const y = r.top - 4;
+            const x = Math.random() * W;
+            const y = -4;
             const vx = (Math.random() - 0.5) * 0.4;
             const vy = SNOW.FLAKE_FALL_MIN + Math.random() * (SNOW.FLAKE_FALL_MAX - SNOW.FLAKE_FALL_MIN);
             const rad = SNOW.FLAKE_RADIUS_MIN + Math.random() * (SNOW.FLAKE_RADIUS_MAX - SNOW.FLAKE_RADIUS_MIN);
@@ -239,9 +241,8 @@ export class Simulation {
 
         const f = this.flakes;
         const surfaces = this.surfaces;
-        const heroBottom = this.heroRect ? this.heroRect.bottom : window.innerHeight;
-        const heroLeft   = this.heroRect ? this.heroRect.left   : 0;
-        const heroRight  = this.heroRect ? this.heroRect.right  : window.innerWidth;
+        const W = window.innerWidth;
+        const H = window.innerHeight;
 
         for (let i = 0; i < f.max; i++) {
             if (!f.alive[i]) continue;
@@ -253,8 +254,8 @@ export class Simulation {
             f.x[i] += f.vx[i];
             f.y[i] += f.vy[i];
 
-            // 画面外
-            if (f.y[i] > heroBottom + 20 || f.x[i] < heroLeft - 20 || f.x[i] > heroRight + 20) {
+            // viewport 外に出たら kill（Hero の位置と無関係）
+            if (f.y[i] > H + 20 || f.x[i] < -20 || f.x[i] > W + 20) {
                 f.kill(i);
                 continue;
             }
