@@ -12,7 +12,7 @@ export const SNOW = {
     FLAKE_RADIUS_MAX: 2.2,
     FLAKE_FALL_MIN: 0.15,       // しっとり落ちる速度（0.5 倍）
     FLAKE_FALL_MAX: 0.42,
-    FLAKE_SWAY_AMP: 0.3,
+    FLAKE_SWAY_AMP: 0,      // 横揺れ無効（有効にすると時間経過で群がうねる）
     FLAKE_SWAY_FREQ: 0.015,
     FLAKE_COLOR: 'rgba(255,255,255,0.92)',
 
