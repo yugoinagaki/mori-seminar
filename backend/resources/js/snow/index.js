@@ -254,6 +254,13 @@ export function initSnow() {
         sim.recalcDensity();
     });
 
+    // マウス座標の監視（pointer-events: none の Canvas の邪魔にならないよう window で受ける）
+    // preventDefault は呼ばない。クリックや文字選択に一切干渉しない。
+    window.addEventListener('pointermove', (e) => {
+        if (e.pointerType && e.pointerType !== 'mouse') return;
+        sim.setMouse(e.clientX, e.clientY);
+    }, { passive: true });
+
     // ニュースカードの開閉検知: 消えたら積雪は自然に次フレームで消える（Surface 再構築しているため）
 
     // ----- 開始タイミング ------------------------------------------------

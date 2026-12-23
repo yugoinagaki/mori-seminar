@@ -11,6 +11,59 @@
 // 雪玉・雪だるま機能を実装できる。
 // =============================================================================
 import { SNOW } from './config.js';
+import { SnowballManager } from './snowballs.js';
+
+// ---- Spray（削り時の雪しぶき）プール ---------------------------------------
+export class SprayPool {
+    constructor(max) {
+        this.max = max;
+        this.x    = new Float32Array(max);
+        this.y    = new Float32Array(max);
+        this.vx   = new Float32Array(max);
+        this.vy   = new Float32Array(max);
+        this.r    = new Float32Array(max);
+        this.life = new Float32Array(max);  // 残り寿命 (ms)
+        this.maxLife = new Float32Array(max);
+        this.alive = new Uint8Array(max);
+    }
+    spawn(x, y, vx, vy, r, life) {
+        for (let i = 0; i < this.max; i++) {
+            if (!this.alive[i]) {
+                this.x[i] = x; this.y[i] = y;
+                this.vx[i] = vx; this.vy[i] = vy;
+                this.r[i] = r;
+                this.life[i] = life;
+                this.maxLife[i] = life;
+                this.alive[i] = 1;
+                return;
+            }
+        }
+    }
+    update(dt) {
+        const g = SNOW.SPRAY_GRAVITY;
+        for (let i = 0; i < this.max; i++) {
+            if (!this.alive[i]) continue;
+            this.vy[i] += g * dt;
+            this.x[i] += this.vx[i];
+            this.y[i] += this.vy[i];
+            this.life[i] -= dt;
+            if (this.life[i] <= 0) this.alive[i] = 0;
+        }
+    }
+    render(ctx) {
+        ctx.save();
+        for (let i = 0; i < this.max; i++) {
+            if (!this.alive[i]) continue;
+            const t = Math.max(0, Math.min(1, this.life[i] / this.maxLife[i]));
+            ctx.globalAlpha = t;
+            ctx.fillStyle = SNOW.SPRAY_COLOR;
+            ctx.beginPath();
+            ctx.arc(this.x[i], this.y[i], this.r[i], 0, Math.PI * 2);
+            ctx.fill();
+        }
+        ctx.restore();
+    }
+}
 
 // ---- Flake（雪粒）プール ----------------------------------------------------
 export class FlakePool {
@@ -133,6 +186,48 @@ export function tryLand(s, x, y) {
     return true;
 }
 
+// ---- カーソルで雪を削る --------------------------------------------------
+/**
+ * カーソル (x,y) 位置の surface の heightMap を放物線カーブで減算。
+ * 削った合計高さを返す（単位 px）。
+ */
+export function carveSnow(s, x, y) {
+    const localX = x - s.rect.left;
+    if (localX < 0 || localX >= s.width) return 0;
+
+    const currentH = sampleHeight(s, localX);
+    const topY = s.rect.top - currentH;
+    const botY = s.rect.top + SNOW.CARVE_BOTTOM_MARGIN;
+    // カーソル hotspot（y）から下 CURSOR_REACH_Y まで有効（矢印カーソルの形に対応）
+    const cursorBottomY = y + SNOW.CURSOR_REACH_Y;
+    if (cursorBottomY < topY || y > botY) return 0;
+    // 雪が無い場所では削らない
+    if (currentH < 0.5) return 0;
+
+    const res = s.resolution;
+    const n   = s.heightMap.length;
+    const radius = SNOW.CARVE_RADIUS;
+    const depth  = SNOW.CARVE_DEPTH;
+    const centerIdxF = localX / res;
+    const rangeIdx   = Math.ceil(radius / res);
+    const baseIdx    = Math.round(centerIdxF);
+
+    let totalCarved = 0;
+    for (let di = -rangeIdx; di <= rangeIdx; di++) {
+        const idx = baseIdx + di;
+        if (idx < 0 || idx >= n) continue;
+        const dxPx = (idx - centerIdxF) * res;
+        // 放物線: 中心で 1、端で 0
+        const t = Math.max(0, 1 - (dxPx * dxPx) / (radius * radius));
+        if (t <= 0) continue;
+        const dec = depth * t;
+        const prev = s.heightMap[idx];
+        s.heightMap[idx] = Math.max(0, prev - dec);
+        totalCarved += prev - s.heightMap[idx];
+    }
+    return totalCarved;
+}
+
 // ---- 描画用の平滑化 --------------------------------------------------------
 /**
  * heightMap に対して水平方向の移動平均を passes 回かける。
@@ -160,15 +255,38 @@ export class Simulation {
         this.canvas = canvas;
         this.ctx = ctx;
         this.flakes = new FlakePool(this._calcMaxFlakes());
+        this.spray  = new SprayPool(SNOW.MAX_SPRAY);
+        this.snowballs = new SnowballManager();
         this.spawnRate = this._calcSpawnRate();
         this.surfaces = [];
         this.heroRect = null;
         this._t = 0;
         this._primed = false;
+
+        this.mouseX = -1;
+        this.mouseY = -1;
+        this._prevMouseX = -1;
+        this._prevMouseY = -1;
+        this.mouseDown = false;
+        this._wasDown  = false;
     }
 
     setSurfaces(list) { this.surfaces = list; }
     setHeroRect(rect) { this.heroRect = rect; }
+
+    setMouse(x, y) {
+        this.mouseX = x;
+        this.mouseY = y;
+    }
+
+    setMouseDown(down) {
+        this.mouseDown = down;
+    }
+
+    /** カーソル下に雪玉/雪だるまがあるか */
+    hoverSnowball() {
+        return this.snowballs.pickAt(this.mouseX, this.mouseY);
+    }
 
     _calcMaxFlakes() {
         const w = window.innerWidth || 1440;
@@ -244,6 +362,51 @@ export class Simulation {
                 }
             }
         }
+
+        // カーソル移動中、雪に触れていれば削る（雪玉機能は無効化）
+        const prevX = this._prevMouseX, prevY = this._prevMouseY;
+        const dx = this.mouseX - (prevX < 0 ? this.mouseX : prevX);
+        const dy = this.mouseY - (prevY < 0 ? this.mouseY : prevY);
+        const speed = Math.hypot(dx, dy);
+
+        if (this.mouseX >= 0 && this._prevMouseX >= 0 && speed >= SNOW.CARVE_MIN_SPEED) {
+            for (const s of this.surfaces) {
+                const carved = carveSnow(s, this.mouseX, this.mouseY);
+                if (carved > 0) {
+                    this._spawnSpray(this.mouseX, this.mouseY, dx, dy);
+                }
+            }
+        }
+
+        this._prevMouseX = this.mouseX;
+        this._prevMouseY = this.mouseY;
+
+        // 雪しぶきの更新
+        this.spray.update(dt);
+    }
+
+    _spawnSpray(x, y, moveDx, moveDy) {
+        const count = SNOW.SPRAY_COUNT_PER_CARVE;
+        for (let i = 0; i < count; i++) {
+            const angle = -Math.PI + Math.random() * Math.PI;
+            const sp    = SNOW.SPRAY_SPEED_MIN + Math.random() * (SNOW.SPRAY_SPEED_MAX - SNOW.SPRAY_SPEED_MIN);
+            const vx    = Math.cos(angle) * sp + moveDx * SNOW.SPRAY_CURSOR_DRAG;
+            const vy    = Math.sin(angle) * sp + moveDy * SNOW.SPRAY_CURSOR_DRAG * 0.3;
+            const r     = SNOW.SPRAY_RADIUS_MIN + Math.random() * (SNOW.SPRAY_RADIUS_MAX - SNOW.SPRAY_RADIUS_MIN);
+            this.spray.spawn(x, y, vx, vy, r, SNOW.SPRAY_LIFE_MS);
+        }
+    }
+
+    /** 全方向にランダムに飛び散るバージョン（崩壊用） */
+    _spawnSprayScatter(x, y, count) {
+        for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const sp    = (SNOW.SPRAY_SPEED_MIN + Math.random() * (SNOW.SPRAY_SPEED_MAX - SNOW.SPRAY_SPEED_MIN)) * 1.5;
+            const vx    = Math.cos(angle) * sp;
+            const vy    = Math.sin(angle) * sp - 1;
+            const r     = SNOW.SPRAY_RADIUS_MIN + Math.random() * (SNOW.SPRAY_RADIUS_MAX - SNOW.SPRAY_RADIUS_MIN);
+            this.spray.spawn(x, y, vx, vy, r, SNOW.SPRAY_LIFE_MS * 1.2);
+        }
     }
 
     render() {
@@ -269,6 +432,9 @@ export class Simulation {
             ctx.arc(f.x[i], f.y[i], f.r[i], 0, Math.PI * 2);
             ctx.fill();
         }
+
+        // 削り時の雪しぶき（最前面）
+        this.spray.render(ctx);
     }
 
     _drawSurface(ctx, s) {

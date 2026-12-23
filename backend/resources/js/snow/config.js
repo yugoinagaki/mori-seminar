@@ -44,4 +44,49 @@ export const SNOW = {
 
     // --- Ground 帯（下端の受け皿） ---
     GROUND_BAND_PX: 200,
+
+    // --- カーソルで削る ---
+    CARVE_RADIUS: 24,                   // カーソル中心からこの半径を削る
+    CARVE_DEPTH: 0.9,                   // 1 フレームで中心が減る量 (px)
+    CARVE_MIN_SPEED: 0.6,               // これ未満の移動では削らない（静止中の誤反応回避）
+    CARVE_BOTTOM_MARGIN: 8,             // 雪の底辺より下の判定余裕
+    CURSOR_REACH_Y: 20,                 // カーソル hotspot から下 N px まで判定（矢印の長さ分）
+
+    // --- 雪しぶき（削った瞬間に飛び散るパーティクル） ---
+    MAX_SPRAY: 120,
+    SPRAY_COUNT_PER_CARVE: 6,
+    SPRAY_SPEED_MIN: 1.4,
+    SPRAY_SPEED_MAX: 3.8,
+    SPRAY_GRAVITY: 0.00040,             // px/ms^2
+    SPRAY_LIFE_MS: 550,
+    SPRAY_RADIUS_MIN: 0.9,
+    SPRAY_RADIUS_MAX: 2.2,
+    SPRAY_COLOR: 'rgba(255, 255, 255, 0.9)',
+    SPRAY_CURSOR_DRAG: 0.35,            // カーソルの移動方向への引きずり係数
+
+    // --- 雪玉 ---
+    MAX_SNOWBALLS: 6,                   // 同時存在数
+    SPAWN_THRESHOLD: 20,                // collectedSnow (px) がこれを超えたら 1 つ生成
+    INITIAL_RADIUS: 10,
+    MAX_RADIUS: 38,
+    ROLL_GROWTH: 0.045,                 // 1px 削るごとに半径が増える量
+    BALL_GRAVITY: 0.0012,               // px/ms^2
+    BALL_FRICTION: 0.90,
+    MERGE_H_TOL: 1.0,                   // 水平距離が top.r × これ以内で合体判定
+    MERGE_V_TOL: 40,                    // 垂直の許容 px
+    BALANCE_RATIO: 1.05,                // 上の玉がこれ以下なら積める
+
+    // --- 崩壊 ---
+    COLLAPSE_SPRAY: 36,                 // 粒数
+    COLLAPSE_RESTORE: 10,               // 直下 heightMap に加算する量
+    COLLAPSE_GRACE_MS: 1000,
+
+    // --- 雪玉と雪だるまの色 ---
+    SNOWBALL_COLOR: '#ffffff',
+    SNOWBALL_EDGE: 'rgba(170, 200, 230, 0.55)',
+    EYE_COLOR: '#1a1a1a',
+    NOSE_COLOR: '#f97316',
+    ARM_COLOR: '#6b3a1c',
+    BUTTON_COLOR: '#1a1a1a',
+    SCARF_COLOR: '#c0392b',
 };
