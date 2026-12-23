@@ -109,6 +109,51 @@ export function initSnow() {
             .map((d) => d.el);
     }
 
+    /**
+     * 対象要素の子として Snow 専用の <canvas> を1枚追加する（なければ）。
+     * この Canvas は absolute positioning で要素の上端より上に配置され、
+     * 要素自体と一緒にスクロール/transform されるため、積雪が常に要素に
+     * ピタッと同期する。
+     */
+    function ensureOverlayCanvas(el, cssH) {
+        let c = el.querySelector(':scope > canvas.snow-overlay');
+        if (!c) {
+            const cs = getComputedStyle(el);
+            if (cs.position === 'static') el.style.position = 'relative';
+            c = document.createElement('canvas');
+            c.className = 'snow-overlay';
+            c.style.position = 'absolute';
+            c.style.left = '0';
+            c.style.top = (-cssH) + 'px';
+            c.style.pointerEvents = 'none';
+            c.style.zIndex = '1';
+            el.appendChild(c);
+        }
+        return c;
+    }
+
+    function resizeOverlayCanvas(c, cssW, cssH) {
+        const dprLocal = Math.min(window.devicePixelRatio || 1, 2);
+        const targetW = Math.max(1, Math.floor(cssW * dprLocal));
+        const targetH = Math.max(1, Math.floor(cssH * dprLocal));
+        if (c.width !== targetW)   c.width = targetW;
+        if (c.height !== targetH)  c.height = targetH;
+        c.style.width  = cssW + 'px';
+        c.style.height = cssH + 'px';
+        c.style.top    = (-cssH) + 'px';
+        const ctx = c.getContext('2d');
+        ctx.setTransform(dprLocal, 0, 0, dprLocal, 0, 0);
+        return ctx;
+    }
+
+    function attachOverlayToSurface(el, surface, cssW, cssH) {
+        const c = ensureOverlayCanvas(el, cssH);
+        surface.canvas = c;
+        surface.ctx = resizeOverlayCanvas(c, cssW, cssH);
+        surface.cssW = cssW;
+        surface.cssH = cssH;
+    }
+
     function getOrCache(key, kind, rect, factory) {
         const w = Math.max(1, Math.ceil(rect.width));
         const existing = surfaceCache.get(key);
@@ -173,22 +218,30 @@ export function initSnow() {
                 height: r.height,
             } : r;
 
-            used.add(btn);  // ← viewport 外でもキャッシュ保持
+            used.add(btn);
             const s = getOrCache(btn, 'rect', effectiveRect,
                 () => makeRectSurface(btn, effectiveRect, SNOW.MAX_HEIGHT_BUTTON));
+            // ボタン自身に overlay Canvas を取り付け（スクロール同期用）
+            // Canvas の幅は effectiveRect、高さは 最大積雪 + 余裕
+            const cssH = SNOW.MAX_HEIGHT_BUTTON + 14;
+            attachOverlayToSurface(btn, s, r.width, cssH);
+            s.overlayInsetX = inset;  // ボタン端から inset 分ずらす
 
             // 描画対象は viewport 内のみ
             if (r.bottom < 0 || r.top > window.innerHeight) continue;
             surfaces.push(s);
         }
 
-        // ニュースカード本体（close ボタンを含まない a タグ）
+        // ニュースカード本体
         if (targets.card && targets.card.offsetParent !== null) {
             const r = targets.card.getBoundingClientRect();
             if (r.width > 0 && r.height > 0) {
-                used.add(targets.card);  // ← キャッシュ保持
+                used.add(targets.card);
                 const s = getOrCache(targets.card, 'rect', r,
                     () => makeRectSurface(targets.card, r, SNOW.MAX_HEIGHT_CARD));
+                const cssH = SNOW.MAX_HEIGHT_CARD + 14;
+                attachOverlayToSurface(targets.card, s, r.width, cssH);
+                s.overlayInsetX = 0;
                 if (!(r.bottom < 0 || r.top > window.innerHeight)) {
                     surfaces.push(s);
                 }

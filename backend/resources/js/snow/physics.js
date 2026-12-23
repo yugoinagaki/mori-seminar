@@ -414,13 +414,18 @@ export class Simulation {
         ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
 
         for (const s of this.surfaces) {
-            // heightMap の最大が極小なら描画スキップ
             let maxH = 0;
             for (let i = 0; i < s.heightMap.length; i++) {
                 if (s.heightMap[i] > maxH) maxH = s.heightMap[i];
             }
-            if (maxH < 0.2) continue;
-            this._drawSurface(ctx, s);
+            if (maxH < 0.2) {
+                if (s.ctx && s.cssW && s.cssH) s.ctx.clearRect(0, 0, s.cssW, s.cssH);
+                continue;
+            }
+            // surface が自前の overlay Canvas を持っていればそこに描く（要素と完全同期）
+            // 持っていなければ本体 Canvas に描く（Ground など）
+            if (s.ctx && s.cssW && s.cssH) this._drawSurfaceOnOverlay(s);
+            else                           this._drawSurface(ctx, s);
         }
 
         // 粒
@@ -435,6 +440,60 @@ export class Simulation {
 
         // 削り時の雪しぶき（最前面）
         this.spray.render(ctx);
+    }
+
+    _drawSurfaceOnOverlay(s) {
+        const ctx = s.ctx;
+        const w = s.width;
+        const H = s.cssH;
+        const xOff = s.overlayInsetX || 0;
+        const step = s.resolution;
+        const smoothed = smoothedHeightMap(s.heightMap, SNOW.RENDER_SMOOTH_PASSES);
+        const overhang = SNOW.BASE_OVERHANG_PX;
+
+        const heightAtPx = (x) => {
+            const idxF = x / step;
+            const idx0 = Math.floor(idxF);
+            const n = smoothed.length;
+            let h;
+            if (idx0 < 0) h = smoothed[0];
+            else if (idx0 >= n - 1) h = smoothed[n - 1];
+            else {
+                const t = idxF - idx0;
+                h = smoothed[idx0] * (1 - t) + smoothed[idx0 + 1] * t;
+            }
+            return h * edgeFactor(x, w);
+        };
+
+        const topYAt = (x) => H - heightAtPx(x);
+        const baseY  = H + 1.5;
+
+        ctx.clearRect(0, 0, s.cssW, s.cssH);
+        ctx.save();
+        ctx.shadowColor   = SNOW.STACK_SHADOW_COLOR;
+        ctx.shadowBlur    = SNOW.STACK_SHADOW_BLUR;
+        ctx.shadowOffsetY = 0;
+        ctx.fillStyle     = SNOW.STACK_COLOR;
+
+        ctx.beginPath();
+        ctx.moveTo(xOff - overhang, baseY);
+        ctx.lineTo(xOff, topYAt(0));
+
+        let x = step;
+        while (x + step <= w - 1) {
+            const cpX = xOff + x;
+            const cpY = topYAt(x);
+            const nx  = x + step;
+            const nxV = xOff + nx;
+            const nyV = topYAt(nx);
+            ctx.quadraticCurveTo(cpX, cpY, (cpX + nxV) / 2, (cpY + nyV) / 2);
+            x += step;
+        }
+        ctx.lineTo(xOff + w - 1, topYAt(w - 1));
+        ctx.lineTo(xOff + w - 1 + overhang, baseY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
     }
 
     _drawSurface(ctx, s) {
