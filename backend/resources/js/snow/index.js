@@ -71,6 +71,19 @@ export function initSnow() {
     const surfaceCache = new Map();
 
     /**
+     * ボタンの CSS border-radius を見て、積雪の左右マージンを計算する。
+     * rounded-full (border-radius: 9999px) のピルボタンに対して、雪が
+     * 矩形の端まで出ないように内側に詰める。
+     */
+    function computeButtonInset(el, rect) {
+        const cs = getComputedStyle(el);
+        const brTL = parseFloat(cs.borderTopLeftRadius)  || 0;
+        const brTR = parseFloat(cs.borderTopRightRadius) || 0;
+        const maxR = rect.height / 2;
+        return Math.min(Math.max(brTL, brTR), maxR);
+    }
+
+    /**
      * 同じ親コンテナの中で、上から他のボタンに覆われているボタン（下段）を除外する。
      * flex-wrap でモバイル表示時に下段に回ったボタンは積雪対象外になる。
      * 親が違うボタン（入ゼミ CTA など別コンテナ）とは比較しない。
@@ -146,9 +159,21 @@ export function initSnow() {
             const r = btn.getBoundingClientRect();
             if (r.width <= 0 || r.height <= 0) continue;
             if (r.bottom < 0 || r.top > window.innerHeight) continue;
+
+            // border-radius に合わせて雪の左右を内側に詰める（pill ボタン対応）
+            const inset = computeButtonInset(btn, r);
+            const effectiveRect = inset > 0 && r.width - inset * 2 > 4 ? {
+                left:   r.left + inset,
+                right:  r.right - inset,
+                top:    r.top,
+                bottom: r.bottom,
+                width:  r.width - inset * 2,
+                height: r.height,
+            } : r;
+
             used.add(btn);
-            surfaces.push(getOrCache(btn, 'rect', r,
-                () => makeRectSurface(btn, r, SNOW.MAX_HEIGHT_BUTTON)));
+            surfaces.push(getOrCache(btn, 'rect', effectiveRect,
+                () => makeRectSurface(btn, effectiveRect, SNOW.MAX_HEIGHT_BUTTON)));
         }
 
         // ニュースカード本体（close ボタンを含まない a タグ）
