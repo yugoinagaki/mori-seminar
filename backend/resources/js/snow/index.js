@@ -110,48 +110,70 @@ export function initSnow() {
     }
 
     /**
-     * 対象要素の子として Snow 専用の <canvas> を1枚追加する（なければ）。
-     * この Canvas は absolute positioning で要素の上端より上に配置され、
-     * 要素自体と一緒にスクロール/transform されるため、積雪が常に要素に
-     * ピタッと同期する。
+     * forEl の祖先を辿って、overflow:hidden が付いていない最も近い要素を返す。
+     * これを「Canvas を入れる host」にすることで、要素の上方向にはみ出る
+     * 雪が親の clipping で切り取られないようにする。
+     * 例: news-card-container は overflow-hidden なので、host は親の news-widget になる。
      */
-    function ensureOverlayCanvas(el, cssH) {
-        let c = el.querySelector(':scope > canvas.snow-overlay');
-        if (!c) {
-            const cs = getComputedStyle(el);
-            if (cs.position === 'static') el.style.position = 'relative';
-            c = document.createElement('canvas');
-            c.className = 'snow-overlay';
-            c.style.position = 'absolute';
-            c.style.left = '0';
-            c.style.top = (-cssH) + 'px';
-            c.style.pointerEvents = 'none';
-            c.style.zIndex = '1';
-            el.appendChild(c);
+    function pickCanvasHost(el) {
+        let cur = el;
+        while (cur && cur !== document.body) {
+            const cs = getComputedStyle(cur);
+            if (cs.overflow !== 'hidden' && cs.overflowX !== 'hidden' && cs.overflowY !== 'hidden') {
+                return cur;
+            }
+            cur = cur.parentElement;
         }
-        return c;
+        return el;
     }
 
-    function resizeOverlayCanvas(c, cssW, cssH) {
-        const dprLocal = Math.min(window.devicePixelRatio || 1, 2);
-        const targetW = Math.max(1, Math.floor(cssW * dprLocal));
-        const targetH = Math.max(1, Math.floor(cssH * dprLocal));
+    /**
+     * forEl 用の overlay Canvas を host の子として設置し、surface に紐付ける。
+     * Canvas は host 基準の absolute positioning で forEl のすぐ上端に貼り付く。
+     * host と forEl が同じ場合（overflow-hidden 無しの要素）は left:0/top:-cssH で単純。
+     */
+    function attachOverlayToSurface(forEl, surface, cssW, cssH) {
+        const host = pickCanvasHost(forEl);
+        const hostCs = getComputedStyle(host);
+        if (hostCs.position === 'static') host.style.position = 'relative';
+
+        // この forEl 用の Canvas を識別するキー
+        if (!forEl.dataset.snowId) {
+            forEl.dataset.snowId = 'snow-' + Math.random().toString(36).slice(2, 10);
+        }
+        const selector = 'canvas.snow-overlay[data-snow-target="' + forEl.dataset.snowId + '"]';
+        let c = host.querySelector(':scope > ' + selector);
+        if (!c) {
+            c = document.createElement('canvas');
+            c.className = 'snow-overlay';
+            c.dataset.snowTarget = forEl.dataset.snowId;
+            c.style.position = 'absolute';
+            c.style.pointerEvents = 'none';
+            c.style.zIndex = '1';
+            host.appendChild(c);
+        }
+
+        // 位置を forEl に合わせる（host と forEl が同じなら left:0 / top:-cssH）
+        const hostR = host.getBoundingClientRect();
+        const elR   = forEl.getBoundingClientRect();
+        c.style.left = (elR.left - hostR.left) + 'px';
+        c.style.top  = (elR.top  - hostR.top - cssH) + 'px';
+
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const targetW = Math.max(1, Math.floor(cssW * dpr));
+        const targetH = Math.max(1, Math.floor(cssH * dpr));
         if (c.width !== targetW)   c.width = targetW;
         if (c.height !== targetH)  c.height = targetH;
         c.style.width  = cssW + 'px';
         c.style.height = cssH + 'px';
-        c.style.top    = (-cssH) + 'px';
-        const ctx = c.getContext('2d');
-        ctx.setTransform(dprLocal, 0, 0, dprLocal, 0, 0);
-        return ctx;
-    }
 
-    function attachOverlayToSurface(el, surface, cssW, cssH) {
-        const c = ensureOverlayCanvas(el, cssH);
+        const ctx = c.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
         surface.canvas = c;
-        surface.ctx = resizeOverlayCanvas(c, cssW, cssH);
-        surface.cssW = cssW;
-        surface.cssH = cssH;
+        surface.ctx    = ctx;
+        surface.cssW   = cssW;
+        surface.cssH   = cssH;
     }
 
     function getOrCache(key, kind, rect, factory) {
