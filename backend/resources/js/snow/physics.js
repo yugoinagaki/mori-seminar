@@ -209,30 +209,73 @@ export class Simulation {
     constructor({ canvas, ctx }) {
         this.canvas = canvas;
         this.ctx = ctx;
-        this.flakes = new FlakePool(SNOW.MAX_FLAKES);
+        this.flakes = new FlakePool(this._calcMaxFlakes());
+        this.spawnRate = this._calcSpawnRate();
         this.surfaces = [];
-        this.heroRect = null;    // 降雪を発生させる上端の矩形
+        this.heroRect = null;
         this._t = 0;
-        this._running = false;
+        this._primed = false;
     }
 
     setSurfaces(list) { this.surfaces = list; }
     setHeroRect(rect) { this.heroRect = rect; }
 
-    spawnTop() {
-        // 粒は常に viewport の上端から降らせる（Hero の位置に依存しない）。
-        // こうすることで、Hero がスクロールで viewport 外に出ている間も
-        // 粒は継続的に生成・落下し、戻ってきたときに既に画面全体に広がっている。
+    _calcMaxFlakes() {
+        const w = window.innerWidth || 1440;
+        const n = Math.round(SNOW.FLAKES_PER_1000PX * (w / 1000));
+        return Math.max(SNOW.MIN_FLAKES, Math.min(n, SNOW.MAX_FLAKES));
+    }
+
+    _calcSpawnRate() {
+        const w = window.innerWidth || 1440;
+        return Math.max(0.03, SNOW.SPAWN_PER_FRAME_PER_1000PX * (w / 1000));
+    }
+
+    /** 画面幅が変わったら pool と spawn 速度を再計算 */
+    recalcDensity() {
+        const newMax = this._calcMaxFlakes();
+        if (newMax !== this.flakes.max) {
+            this.flakes = new FlakePool(newMax);
+            this._primed = false;
+        }
+        this.spawnRate = this._calcSpawnRate();
+    }
+
+    /**
+     * 画面全体に粒をランダム配置して、いきなり定常状態から始める。
+     * これをやらないと start 直後は上空に粒が集中して「塊 → 空白 → 定常」の
+     * 不自然な立ち上がりになる。
+     */
+    prime() {
+        if (this._primed) return;
+        this._primed = true;
         const W = window.innerWidth;
-        for (let i = 0; i < SNOW.SPAWN_PER_FRAME; i++) {
-            if (Math.random() > SNOW.SPAWN_PER_FRAME % 1 && i === Math.floor(SNOW.SPAWN_PER_FRAME)) continue;
+        const H = window.innerHeight;
+        const target = Math.round(this.flakes.max * 0.9);
+        for (let i = 0; i < target; i++) {
             const x = Math.random() * W;
-            const y = -4;
+            const y = Math.random() * H;
             const vx = (Math.random() - 0.5) * 0.4;
             const vy = SNOW.FLAKE_FALL_MIN + Math.random() * (SNOW.FLAKE_FALL_MAX - SNOW.FLAKE_FALL_MIN);
             const rad = SNOW.FLAKE_RADIUS_MIN + Math.random() * (SNOW.FLAKE_RADIUS_MAX - SNOW.FLAKE_RADIUS_MIN);
             this.flakes.spawn(x, y, vx, vy, rad);
         }
+    }
+
+    spawnTop() {
+        // 粒は常に viewport の上端から降らせる（Hero の位置に依存しない）。
+        const W = window.innerWidth;
+        const rate = this.spawnRate;
+        const whole = Math.floor(rate);
+        for (let i = 0; i < whole; i++) this._spawnAt(Math.random() * W, -4);
+        if (Math.random() < rate - whole) this._spawnAt(Math.random() * W, -4);
+    }
+
+    _spawnAt(x, y) {
+        const vx = (Math.random() - 0.5) * 0.4;
+        const vy = SNOW.FLAKE_FALL_MIN + Math.random() * (SNOW.FLAKE_FALL_MAX - SNOW.FLAKE_FALL_MIN);
+        const rad = SNOW.FLAKE_RADIUS_MIN + Math.random() * (SNOW.FLAKE_RADIUS_MAX - SNOW.FLAKE_RADIUS_MIN);
+        this.flakes.spawn(x, y, vx, vy, rad);
     }
 
     step(dt) {

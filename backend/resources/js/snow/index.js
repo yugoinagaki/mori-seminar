@@ -129,6 +129,7 @@ export function initSnow() {
         if (running) return;
         running = true;
         lastT = performance.now();
+        sim.prime();  // 定常状態から始める（塊 → 空白 → 定常 の立ち上がりを回避）
         requestAnimationFrame(frame);
     }
     function stop() { running = false; }
@@ -151,6 +152,7 @@ export function initSnow() {
     // resize
     window.addEventListener('resize', () => {
         resizeCanvas();
+        sim.recalcDensity();
     });
 
     // ニュースカードの開閉検知: 消えたら積雪は自然に次フレームで消える（Surface 再構築しているため）
