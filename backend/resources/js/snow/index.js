@@ -105,6 +105,8 @@ export function initSnow() {
     }
 
     // ----- 走行制御 ------------------------------------------------------
+    // step は Hero 可視性と関係なく走り続ける（粒を連続的に流す）。
+    // render だけ Hero が viewport 内のときに実行し、外れたら Canvas 自体を隠す。
     let running = false;
     let heroInView = true;
     let lastT = performance.now();
@@ -114,10 +116,10 @@ export function initSnow() {
         const dt = Math.min(now - lastT, 48);
         lastT = now;
 
-        if (document.visibilityState !== 'hidden' && heroInView) {
+        if (document.visibilityState !== 'hidden') {
             buildSurfaces();
             sim.step(dt);
-            sim.render();
+            if (heroInView) sim.render();
         }
 
         requestAnimationFrame(frame);
@@ -131,18 +133,17 @@ export function initSnow() {
     }
     function stop() { running = false; }
 
-    // visibility
+    // visibility（タブが隠れたときだけ完全停止）
     document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') stop();
         else start();
     });
 
-    // Hero の可視性
+    // Hero の可視性 → Canvas の表示切り替えのみ。step は継続。
     if ('IntersectionObserver' in window) {
         const io = new IntersectionObserver((entries) => {
             heroInView = entries[0].isIntersecting;
-            if (heroInView) start();
-            else stop();
+            canvas.style.visibility = heroInView ? 'visible' : 'hidden';
         }, { threshold: 0.02 });
         io.observe(hero);
     }
