@@ -919,4 +919,9 @@ document.addEventListener('DOMContentLoaded', () => {
     initCreateModal();
     initMorphTitle();
     initHomeSlideshow();
+
+    // Snow（トップページ、冬季のみ）
+    if (window.__snowEnabled) {
+        import('./snow/index.js').then(({ initSnow }) => initSnow()).catch(() => {});
+    }
 });

@@ -3,6 +3,14 @@
 @section('title', 'ホーム')
 
 @section('content')
+@php
+    // 雪の有効化: 12〜2月（JST）または ?snow=1（開発確認用）
+    $jstMonth = (int) \Carbon\CarbonImmutable::now('Asia/Tokyo')->format('n');
+    $isWinter = $jstMonth === 12 || $jstMonth === 1 || $jstMonth === 2;
+    $snowEnabled = $isWinter || request()->query('snow') === '1';
+@endphp
+<script>window.__snowEnabled = {{ $snowEnabled ? 'true' : 'false' }};</script>
+
 <div class="overflow-x-hidden">
 
 {{-- HERO --}}
