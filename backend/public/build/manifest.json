@@ -9,7 +9,7 @@
     "isEntry": true
   },
   "resources/js/app.js": {
-    "file": "assets/app-pHCqzIsH.js",
+    "file": "assets/app-DEnCC8pp.js",
     "name": "app",
     "src": "resources/js/app.js",
     "isEntry": true,
@@ -18,7 +18,7 @@
     ]
   },
   "resources/js/snow/index.js": {
-    "file": "assets/snow-BmXPVN_v.js",
+    "file": "assets/snow-D_aDGxvL.js",
     "name": "snow",
     "src": "resources/js/snow/index.js",
     "isDynamicEntry": true

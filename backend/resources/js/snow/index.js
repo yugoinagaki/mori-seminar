@@ -66,29 +66,49 @@ export function initSnow() {
         targets.card = document.getElementById('news-card-container');
     }
 
-    // Surface キャッシュ: 要素（or sentinel key）ごとに積雪データを保持し
-    // 毎フレーム rect だけ更新する。こうしないと snow 配列がリセットされて積もらない。
+    // Surface キャッシュ: 要素（or sentinel key）ごとに baseHeight / profile を保持。
+    // 毎フレーム rect だけ更新する。
     const surfaceCache = new Map();
 
-    function resizeSnow(s, newWidth) {
-        if (s.snow.length === newWidth) return;
-        const next = new Float32Array(newWidth);
-        const copy = Math.min(s.snow.length, newWidth);
-        for (let i = 0; i < copy; i++) next[i] = s.snow[i];
-        s.snow = next;
-        if (s.kind === 'rect' || s.kind === 'ground') {
-            // rect/ground は topGround が平坦なので作り直し
-            s.topGround = new Float32Array(newWidth);
-        }
-        // text は字形依存なので再計算は recomputeMasks 側に任せる
+    /**
+     * 同じ親コンテナの中で、上から他のボタンに覆われているボタン（下段）を除外する。
+     * flex-wrap でモバイル表示時に下段に回ったボタンは積雪対象外になる。
+     * 親が違うボタン（入ゼミ CTA など別コンテナ）とは比較しない。
+     */
+    function filterTopRowButtons(buttons) {
+        const data = buttons.map((el) => ({
+            el,
+            rect: el.getBoundingClientRect(),
+            parent: el.parentElement,
+        }));
+        return data
+            .filter((me, i) => {
+                for (let j = 0; j < data.length; j++) {
+                    if (i === j) continue;
+                    const other = data[j];
+                    if (other.parent !== me.parent) continue;
+                    const xOverlap = me.rect.left < other.rect.right && me.rect.right > other.rect.left;
+                    const above    = other.rect.bottom <= me.rect.top + 2;
+                    if (xOverlap && above) return false;
+                }
+                return true;
+            })
+            .map((d) => d.el);
     }
 
     function getOrCache(key, kind, rect, factory) {
+        const w = Math.max(1, Math.ceil(rect.width));
         const existing = surfaceCache.get(key);
         if (existing) {
+            if (existing.width !== w) {
+                // 幅が変わったら Surface を作り直し、heightMap はできる範囲でコピー
+                const fresh = factory();
+                const copyLen = Math.min(existing.heightMap.length, fresh.heightMap.length);
+                for (let i = 0; i < copyLen; i++) fresh.heightMap[i] = existing.heightMap[i];
+                surfaceCache.set(key, fresh);
+                return fresh;
+            }
             existing.rect = rect;
-            const w = Math.max(1, Math.ceil(rect.width));
-            resizeSnow(existing, w);
             return existing;
         }
         const s = factory();
@@ -97,11 +117,56 @@ export function initSnow() {
     }
 
     // ----- フレーム冒頭でまとめて計測 ------------------------------------
-    // 現在は積雪機能を無効化。降雪のみ表示する。
     function buildSurfaces() {
+        const surfaces = [];
+        const used = new Set();
         const heroRect = hero.getBoundingClientRect();
         sim.setHeroRect(heroRect);
-        sim.setSurfaces([]);
+
+        // 下端の受け皿: rect.top = ビューポート最下部ライン。
+        // ここに向かって雪が「上向きに」積もる（他の surface と同じ論理）。
+        const vpW = window.innerWidth;
+        const vpH = window.innerHeight;
+        const groundRect = {
+            left: 0,
+            top: vpH,
+            right: vpW,
+            bottom: vpH,
+            width: vpW,
+            height: 0,
+        };
+        used.add('__ground__');
+        surfaces.push(getOrCache('__ground__', 'ground', groundRect,
+            () => makeGroundSurface(groundRect, SNOW.MAX_HEIGHT_GROUND)));
+
+        // ボタン: 同じ親の中で他のボタンに「上から覆われている」ボタンは除外
+        //  → モバイルで flex-wrap により2段になったとき、下段のボタンには積もらない
+        const activeButtons = filterTopRowButtons(targets.buttons);
+        for (const btn of activeButtons) {
+            const r = btn.getBoundingClientRect();
+            if (r.width <= 0 || r.height <= 0) continue;
+            if (r.bottom < 0 || r.top > window.innerHeight) continue;
+            used.add(btn);
+            surfaces.push(getOrCache(btn, 'rect', r,
+                () => makeRectSurface(btn, r, SNOW.MAX_HEIGHT_BUTTON)));
+        }
+
+        // ニュースカード本体（close ボタンを含まない a タグ）
+        if (targets.card && targets.card.offsetParent !== null) {
+            const r = targets.card.getBoundingClientRect();
+            if (r.width > 0 && r.height > 0) {
+                used.add(targets.card);
+                surfaces.push(getOrCache(targets.card, 'rect', r,
+                    () => makeRectSurface(targets.card, r, SNOW.MAX_HEIGHT_CARD)));
+            }
+        }
+
+        // 使われなかったキャッシュは破棄（例: ニュースカードが閉じられた場合）
+        for (const key of surfaceCache.keys()) {
+            if (!used.has(key)) surfaceCache.delete(key);
+        }
+
+        sim.setSurfaces(surfaces);
     }
 
     // ----- 走行制御 ------------------------------------------------------
