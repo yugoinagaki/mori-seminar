@@ -534,19 +534,24 @@ export class Simulation {
         const smoothed = smoothedHeightMap(s.heightMap, SNOW.RENDER_SMOOTH_PASSES);
         const overhang = SNOW.BASE_OVERHANG_PX;
 
-        // ローカル x (px) における高さを smoothed 配列 + edge factor から取得
         const heightAtPx = (x) => {
             const idxF = x / res;
             const idx0 = Math.floor(idxF);
             const n = smoothed.length;
-            let h;
-            if (idx0 < 0) h = smoothed[0];
-            else if (idx0 >= n - 1) h = smoothed[n - 1];
-            else {
+            let h, noise;
+            if (idx0 < 0) {
+                h = smoothed[0]; noise = s.topNoise[0];
+            } else if (idx0 >= n - 1) {
+                h = smoothed[n - 1]; noise = s.topNoise[n - 1];
+            } else {
                 const t = idxF - idx0;
-                h = smoothed[idx0] * (1 - t) + smoothed[idx0 + 1] * t;
+                h     = smoothed[idx0]   * (1 - t) + smoothed[idx0 + 1]   * t;
+                noise = s.topNoise[idx0] * (1 - t) + s.topNoise[idx0 + 1] * t;
             }
-            return h * edgeFactor(x, w);
+            const base  = h * edgeFactor(x, w);
+            const ratio = Math.min(1, base / SNOW.TOP_NOISE_ONSET);
+            const amp   = s.topNoiseAmp !== undefined ? s.topNoiseAmp : SNOW.TOP_NOISE_AMPLITUDE;
+            return Math.max(0, base + noise * amp * ratio);
         };
 
         const topYAt = (x) => r.top - heightAtPx(x);
