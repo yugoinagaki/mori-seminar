@@ -128,19 +128,21 @@ export function sampleHeight(s, x) {
     return h * edgeFactor(x, s.width);
 }
 
-/** 複数波長のサイン波を合成した [-1, 1] の静的ノイズプロファイル */
-function buildTopNoise(n) {
-    const wl = SNOW.TOP_NOISE_WAVELENGTHS;
+/** 複数波長のサイン波を合成した [-1, 1] の静的ノイズプロファイル。
+ *  波長は px 単位で指定され、resolution 分だけサンプリング。 */
+function buildTopNoise(n, resolution, wavelengths) {
+    const wl = wavelengths || SNOW.TOP_NOISE_WAVELENGTHS;
     const wt = SNOW.TOP_NOISE_WEIGHTS;
     const phases = wl.map(() => Math.random() * Math.PI * 2);
     const weightSum = wt.reduce((a, b) => a + b, 0);
     const profile = new Float32Array(n);
-    for (let x = 0; x < n; x++) {
+    for (let i = 0; i < n; i++) {
+        const xPx = i * resolution;
         let v = 0;
         for (let k = 0; k < wl.length; k++) {
-            v += Math.sin((x / wl[k]) * Math.PI * 2 + phases[k]) * wt[k];
+            v += Math.sin((xPx / wl[k]) * Math.PI * 2 + phases[k]) * wt[k];
         }
-        profile[x] = v / weightSum;
+        profile[i] = v / weightSum;
     }
     return profile;
 }
@@ -150,13 +152,17 @@ function makeSurface(kind, el, rect, maxHeight) {
     const w = Math.max(1, Math.ceil(rect.width));
     const res = SNOW.HEIGHT_RESOLUTION_PX;
     const n = Math.max(2, Math.ceil(w / res));
+    const isGround = kind === 'ground';
+    const wavelengths = isGround ? SNOW.TOP_NOISE_WAVELENGTHS_GROUND : SNOW.TOP_NOISE_WAVELENGTHS;
+    const amp = isGround ? SNOW.TOP_NOISE_AMPLITUDE_GROUND : SNOW.TOP_NOISE_AMPLITUDE;
     return {
         el, kind, rect,
         width: w,
         resolution: res,
         maxHeight,
         heightMap: new Float32Array(n),
-        topNoise: buildTopNoise(n),   // 描画時に表面に重ねる凹凸
+        topNoise: buildTopNoise(n, res, wavelengths),
+        topNoiseAmp: amp,
     };
 }
 
@@ -484,9 +490,10 @@ export class Simulation {
                 noise = s.topNoise[idx0]   * (1 - t) + s.topNoise[idx0 + 1]   * t;
             }
             const base = h * edgeFactor(x, w);
-            // 高さ比率でノイズ強度を変える: 少し積もれば少しムラ、max 付近でフルムラ
-            const ratio = Math.min(1, base / s.maxHeight * 1.3);
-            return Math.max(0, base + noise * SNOW.TOP_NOISE_AMPLITUDE * ratio);
+            // base が TOP_NOISE_ONSET を超えたらフルノイズ（max の値に依存しない）
+            const ratio = Math.min(1, base / SNOW.TOP_NOISE_ONSET);
+            const amp = s.topNoiseAmp !== undefined ? s.topNoiseAmp : SNOW.TOP_NOISE_AMPLITUDE;
+            return Math.max(0, base + noise * amp * ratio);
         };
 
         const topYAt = (x) => H - heightAtPx(x);

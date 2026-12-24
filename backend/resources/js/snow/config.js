@@ -20,9 +20,9 @@ export const SNOW = {
     HEIGHT_RESOLUTION_PX: 6,
 
     // --- 積雪の上限（天井、px） ---
-    MAX_HEIGHT_BUTTON: 16,
-    MAX_HEIGHT_CARD: 18,
-    MAX_HEIGHT_GROUND: 52,
+    MAX_HEIGHT_BUTTON: 30,
+    MAX_HEIGHT_CARD: 32,
+    MAX_HEIGHT_GROUND: 110,
 
     // --- 1 粒着地時のガウシアン加算 ---
     LAND_PEAK: 0.4,                     // 中心列への加算量（小さく）
@@ -42,10 +42,14 @@ export const SNOW = {
     // --- 描画時のスムージング ---
     RENDER_SMOOTH_PASSES: 3,            // 移動平均の反復回数
 
-    // --- 表面ノイズ（積もりすぎた時に平坦にならないよう凹凸を残す） ---
-    TOP_NOISE_AMPLITUDE: 3.2,           // 最大振幅（px）
-    TOP_NOISE_WAVELENGTHS: [55, 110, 190],
+    // --- 表面ノイズ（積もりすぎても平坦にならないよう凹凸を残す） ---
+    // UI 要素は幅 150〜260px なので短い波長、下端は 1440〜1920px の広い面なので長波長
+    TOP_NOISE_WAVELENGTHS:        [55, 110, 190],
+    TOP_NOISE_WAVELENGTHS_GROUND: [280, 540, 880],
     TOP_NOISE_WEIGHTS: [1.0, 0.6, 0.4],
+    TOP_NOISE_AMPLITUDE: 3.2,            // UI 要素の振幅（px）
+    TOP_NOISE_AMPLITUDE_GROUND: 14,      // 下端の振幅（大きな丘になる）
+    TOP_NOISE_ONSET: 8,                  // この高さを超えたらフルノイズ
 
     // --- Ground 帯（下端の受け皿） ---
     GROUND_BAND_PX: 200,
